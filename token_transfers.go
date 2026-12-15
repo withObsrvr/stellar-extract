@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/stellar/go-stellar-sdk/processors/token_transfer"
+	"github.com/stellar/go-stellar-sdk/strkey"
 	"github.com/stellar/go-stellar-sdk/toid"
 )
 
@@ -63,6 +65,10 @@ func ExtractTokenTransfers(input *LedgerInput) ([]TokenTransferData, error) {
 		amountFloat = amountFloat * 0.0000001
 
 		eventMeta := event.GetMeta()
+		toMuxed, err := muxedDestination(to, eventMeta.ToMuxedInfo)
+		if err != nil {
+			return nil, fmt.Errorf("ledger %d transaction %s: %w", input.Sequence, eventMeta.TxHash, err)
+		}
 		eventIndex := eventIndexByTx[eventMeta.TxHash]
 		eventIndexByTx[eventMeta.TxHash] = eventIndex + 1
 		transactionID := toid.New(int32(input.Sequence), int32(eventMeta.TransactionIndex), 0).ToInt64()
@@ -88,6 +94,7 @@ func ExtractTokenTransfers(input *LedgerInput) ([]TokenTransferData, error) {
 			EventType:       event.GetEventType(),
 			From:            from,
 			To:              to,
+			ToMuxed:         toMuxed,
 			Asset:           asset,
 			AssetType:       assetType,
 			AssetCode:       assetCode,
@@ -103,6 +110,54 @@ func ExtractTokenTransfers(input *LedgerInput) ([]TokenTransferData, error) {
 	}
 
 	return transfers, nil
+}
+
+func muxedDestination(to *string, info *token_transfer.MuxedInfo) (*string, error) {
+	if to == nil {
+		return nil, nil
+	}
+	if (strings.HasPrefix(*to, "W") && strkey.IsValidMuxedContractAddress(*to)) ||
+		(strings.HasPrefix(*to, "M") && strkey.IsValidMuxedAccountEd25519PublicKey(*to)) {
+		return to, nil
+	}
+	if info == nil {
+		return nil, nil
+	}
+	id, ok := info.Content.(*token_transfer.MuxedInfo_Id)
+	if !ok {
+		return nil, nil
+	}
+
+	switch {
+	case strkey.IsValidContractAddress(*to):
+		var muxed strkey.MuxedContract
+		if err := muxed.SetContractID(*to); err != nil {
+			return nil, err
+		}
+		muxed.SetID(id.Id)
+		address, err := muxed.Address()
+		if err != nil {
+			return nil, err
+		}
+		return &address, nil
+	case strkey.IsValidEd25519PublicKey(*to):
+		var muxed strkey.MuxedAccount
+		if err := muxed.SetAccountID(*to); err != nil {
+			return nil, err
+		}
+		if muxed.Ed25519() == [32]byte{} {
+			// The null account has no multiplexed form.
+			return nil, nil
+		}
+		muxed.SetID(id.Id)
+		address, err := muxed.Address()
+		if err != nil {
+			return nil, err
+		}
+		return &address, nil
+	default:
+		return nil, nil
+	}
 }
 
 func getAssetFromTokenTransferEvent(event *token_transfer.TokenTransferEvent) (assetConcat, assetType string, assetCode, assetIssuer *string) {

@@ -332,6 +332,38 @@ func ExtractAccountSigners(input *LedgerInput) ([]AccountSignerData, error) {
 
 			signerMap[dedupeKey] = &signerData
 		}
+
+		// Individual signers are removed through account updates.
+		if change.Pre == nil || change.Post == nil {
+			continue
+		}
+		previous := change.Pre.Data.MustAccount()
+		remaining := make(map[string]struct{}, len(accountEntry.Signers))
+		for _, signer := range accountEntry.Signers {
+			remaining[signer.Key.Address()] = struct{}{}
+		}
+		previousSponsors := previous.SignerSponsoringIDs()
+		for i, signer := range previous.Signers {
+			signerKey := signer.Key.Address()
+			if _, present := remaining[signerKey]; present {
+				continue
+			}
+			var sponsor string
+			if i < len(previousSponsors) && previousSponsors[i] != nil {
+				sponsor = previousSponsors[i].Address()
+			}
+			signerMap[accountID+":"+signerKey] = &AccountSignerData{
+				AccountID:      accountID,
+				Signer:         signerKey,
+				LedgerSequence: input.Sequence,
+				Sponsor:        sponsor,
+				Deleted:        true,
+				ClosedAt:       input.ClosedAt,
+				LedgerRange:    input.LedgerRange,
+				CreatedAt:      time.Now().UTC(),
+				EraID:          input.EraID,
+			}
+		}
 	}
 
 	signersList = sortedMapValues(signerMap)

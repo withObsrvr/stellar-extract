@@ -17,10 +17,12 @@ type TokenTransferData struct {
 	// transaction, operation, event type, from, to, asset and raw amount
 	// collides. With it, (LedgerSequence, TransactionHash, EventIndex) is a
 	// key.
-	EventIndex  uint32
-	EventType   string  // transfer, mint, burn, clawback, fee
-	From        *string // nullable (mint has no from)
-	To          *string // nullable (burn/clawback/fee have no to)
+	EventIndex uint32
+	EventType  string  // transfer, mint, burn, clawback, fee
+	From       *string // nullable (mint has no from)
+	To         *string // nullable (burn/clawback/fee have no to)
+	// ToMuxed preserves the full destination when the event carries a muxed address or numeric ID.
+	ToMuxed     *string
 	Asset       string  // canonical: "native" or "credit_alphanum4:CODE:ISSUER"
 	AssetType   string  // native, credit_alphanum4, credit_alphanum12
 	AssetCode   *string // nullable (native has none)
