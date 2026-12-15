@@ -8,6 +8,7 @@ type LedgerRowData struct {
 	LedgerHash           string
 	PreviousLedgerHash   string
 	ClosedAt             time.Time
+	ClosedAtMs           time.Time
 	ProtocolVersion      uint32
 	TotalCoins           int64
 	FeePool              int64

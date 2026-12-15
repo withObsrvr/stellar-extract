@@ -33,11 +33,17 @@ func ExtractLedgers(input *LedgerInput) ([]LedgerRowData, error) {
 		return nil, fmt.Errorf("unknown LedgerCloseMeta version: %d", lcm.V)
 	}
 
+	closeTimeMs, err := header.Header.ScpValue.CloseTimeMs()
+	if err != nil {
+		return nil, fmt.Errorf("read millisecond close time for ledger %d: %w", ledgerSeq, err)
+	}
+
 	data := LedgerRowData{
 		Sequence:           ledgerSeq,
 		LedgerHash:         hex.EncodeToString(header.Hash[:]),
 		PreviousLedgerHash: hex.EncodeToString(header.Header.PreviousLedgerHash[:]),
 		ClosedAt:           closedAt,
+		ClosedAtMs:         time.UnixMilli(closeTimeMs).UTC(),
 		ProtocolVersion:    uint32(header.Header.LedgerVersion),
 		TotalCoins:         int64(header.Header.TotalCoins),
 		FeePool:            int64(header.Header.FeePool),
@@ -199,20 +205,12 @@ func ExtractLedgers(input *LedgerInput) ([]LedgerRowData, error) {
 	return []LedgerRowData{data}, nil
 }
 
-// scpValueSignature returns the validator signature carried by an SCP value, or
-// nil for unsigned (basic) values. Protocol 28 added STELLAR_VALUE_EMPTY_TX_SET,
-// which nests the same LedgerCloseValueSignature inside proposedValue; reading
-// only the signed arm silently drops node_id and signature on those ledgers.
 func scpValueSignature(sv xdr.StellarValue) *xdr.LedgerCloseValueSignature {
-	switch sv.Ext.V {
-	case xdr.StellarValueTypeStellarValueSigned:
-		return sv.Ext.LcValueSignature
-	case xdr.StellarValueTypeStellarValueEmptyTxSet:
-		if pv := sv.Ext.ProposedValue; pv != nil {
-			return &pv.LcValueSignature
-		}
+	signature, ok := sv.Ext.LedgerCloseValueSignature()
+	if !ok {
+		return nil
 	}
-	return nil
+	return &signature
 }
 
 // countLedgerContractEvents counts contract events in a transaction meta.

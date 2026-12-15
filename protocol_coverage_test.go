@@ -172,6 +172,12 @@ func TestScpValueSignatureHandlesEveryStellarValueType(t *testing.T) {
 		case xdr.StellarValueTypeStellarValueEmptyTxSet:
 			sv.Ext.ProposedValue = &xdr.StellarValueProposedValue{LcValueSignature: sig}
 			wantSig = true
+		case xdr.StellarValueTypeStellarValueSignedMs:
+			sv.Ext.SignedMsValue = &xdr.StellarValueSignedMsValue{LcValueSignature: sig}
+			wantSig = true
+		case xdr.StellarValueTypeStellarValueEmptyTxSetMs:
+			sv.Ext.ProposedMsValue = &xdr.StellarValueProposedMsValue{LcValueSignature: sig}
+			wantSig = true
 		default:
 			t.Errorf("StellarValueType %s (discriminant %d) is unknown to this test "+
 				"and to ledgers.go; check whether it carries a "+
