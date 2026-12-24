@@ -3,7 +3,6 @@ package extract
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"strings"
 	"time"
 
@@ -18,8 +17,7 @@ func ExtractAccounts(input *LedgerInput) ([]AccountData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for accounts: %v", err)
-		return accounts, nil
+		return nil, fmt.Errorf("read ledger changes for accounts: %w", err)
 	}
 
 	// Map-based deduplication: same account can change multiple times per ledger
@@ -160,8 +158,7 @@ func ExtractTrustlines(input *LedgerInput) ([]TrustlineData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for trustlines: %v", err)
-		return trustlines, nil
+		return nil, fmt.Errorf("read ledger changes for trustlines: %w", err)
 	}
 
 	// Key: accountID:assetCode:assetIssuer
@@ -264,8 +261,7 @@ func ExtractAccountSigners(input *LedgerInput) ([]AccountSignerData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for account signers: %v", err)
-		return signersList, nil
+		return nil, fmt.Errorf("read ledger changes for account signers: %w", err)
 	}
 
 	// Map-based deduplication: key is "accountID:signerKey"
@@ -377,8 +373,7 @@ func ExtractNativeBalances(input *LedgerInput) ([]NativeBalanceData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for native balances: %v", err)
-		return nativeBalancesList, nil
+		return nil, fmt.Errorf("read ledger changes for native balances: %w", err)
 	}
 
 	// Track unique native balances by account_id (deduplicate within ledger)

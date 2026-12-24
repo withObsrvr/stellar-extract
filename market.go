@@ -18,8 +18,7 @@ func ExtractOffers(input *LedgerInput) ([]OfferData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for offers: %v", err)
-		return offers, nil
+		return nil, fmt.Errorf("read ledger changes for offers: %w", err)
 	}
 
 	offerMap := make(map[int64]*OfferData)
@@ -126,8 +125,7 @@ func ExtractClaimableBalances(input *LedgerInput) ([]ClaimableBalanceData, error
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for claimable balances: %v", err)
-		return balances, nil
+		return nil, fmt.Errorf("read ledger changes for claimable balances: %w", err)
 	}
 
 	balanceMap := make(map[string]*ClaimableBalanceData)
@@ -207,8 +205,7 @@ func ExtractLiquidityPools(input *LedgerInput) ([]LiquidityPoolData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for liquidity pools: %v", err)
-		return pools, nil
+		return nil, fmt.Errorf("read ledger changes for liquidity pools: %w", err)
 	}
 
 	poolMap := make(map[string]*LiquidityPoolData)
