@@ -38,8 +38,7 @@ func ExtractContractEvents(input *LedgerInput) ([]ContractEventData, error) {
 
 	txs, err := input.Transactions()
 	if err != nil {
-		log.Printf("Failed to read transactions for contract events: %v", err)
-		return events, nil
+		return nil, fmt.Errorf("read transactions for contract events: %w", err)
 	}
 
 	// 1-indexed per TOID convention, counted the same way transactions.go
@@ -417,8 +416,7 @@ func ExtractContractData(input *LedgerInput) ([]ContractDataData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for contract data: %v", err)
-		return contractDataList, nil
+		return nil, fmt.Errorf("read ledger changes for contract data: %w", err)
 	}
 
 	// Track unique contract data by key (deduplicate within ledger)
@@ -684,8 +682,7 @@ func ExtractContractCode(input *LedgerInput) ([]ContractCodeData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create change reader for contract code: %v", err)
-		return contractCodeList, nil
+		return nil, fmt.Errorf("read ledger changes for contract code: %w", err)
 	}
 
 	contractCodeMap := make(map[string]*ContractCodeData)
@@ -913,8 +910,7 @@ func ExtractRestoredKeys(input *LedgerInput) ([]RestoredKeyData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create ledger change reader for restored keys: %v", err)
-		return restoredKeysList, nil
+		return nil, fmt.Errorf("read ledger changes for restored keys: %w", err)
 	}
 
 	restoredKeysMap := make(map[string]*RestoredKeyData)
@@ -1052,7 +1048,7 @@ func ExtractContractCreations(input *LedgerInput) ([]ContractCreationData, error
 
 	txs, err := input.Transactions()
 	if err != nil {
-		return creations, nil
+		return nil, fmt.Errorf("read transactions for contract creations: %w", err)
 	}
 
 	for _, tx := range txs {

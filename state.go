@@ -3,6 +3,7 @@ package extract
 import (
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 	"log"
 	"time"
 
@@ -22,8 +23,7 @@ func ExtractConfigSettings(input *LedgerInput) ([]ConfigSettingData, error) {
 
 	changes, err := input.Changes()
 	if err != nil {
-		log.Printf("Failed to create ledger change reader for config settings: %v", err)
-		return configSettingsList, nil
+		return nil, fmt.Errorf("read ledger changes for config settings: %w", err)
 	}
 
 	configSettingsMap := make(map[int32]*ConfigSettingData)
@@ -171,8 +171,7 @@ func ExtractTTL(input *LedgerInput) ([]TTLData, error) {
 
 	txs, err := input.Transactions()
 	if err != nil {
-		log.Printf("Failed to read transactions for TTL: %v", err)
-		return ttlList, nil
+		return nil, fmt.Errorf("read transactions for TTL: %w", err)
 	}
 
 	ttlMap := make(map[string]*TTLData)
@@ -181,8 +180,7 @@ func ExtractTTL(input *LedgerInput) ([]TTLData, error) {
 
 		changes, err := tx.GetChanges()
 		if err != nil {
-			log.Printf("Failed to get transaction changes: %v", err)
-			continue
+			return nil, fmt.Errorf("read transaction %d changes for TTL: %w", tx.Index, err)
 		}
 
 		for _, change := range changes {
